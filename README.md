@@ -1,0 +1,105 @@
+# Lọc đoạn lỗi trong video
+
+Công cụ tự động tìm và cắt bỏ các đoạn màn hình lỗi đứng hình (ví dụ màn hình "tạm dừng" có ly cà phê khi livestream bị ngắt) ra khỏi video dài. Video gốc không bị thay đổi; video đã lọc được ghi ra thư mục riêng.
+
+## Cách hoạt động
+
+1. Bạn đặt một hoặc vài **ảnh mẫu** của màn hình lỗi vào thư mục `error_frame/`.
+2. Công cụ quét video (mặc định 5 khung hình/giây), thu nhỏ từng khung và so với các ảnh mẫu.
+3. Các khung đủ giống ảnh mẫu được đánh dấu là lỗi. Những khung lỗi liền nhau được gộp thành một đoạn. Một video có bao nhiêu đoạn lỗi thì công cụ cắt hết bấy nhiêu.
+4. Các phần còn lại được nối thành video mới, kèm một file báo cáo liệt kê từng đoạn đã cắt.
+
+## Yêu cầu
+
+- Python 3 (bản có sẵn trên macOS là đủ), không cần cài thêm thư viện Python.
+- [ffmpeg](https://ffmpeg.org/) và ffprobe. Trên macOS: `brew install ffmpeg`.
+
+## Cấu trúc thư mục
+
+```
+.
+├── loc_doan_loi.py     # công cụ
+├── video_goc/          # video gốc cần lọc (.mp4, .mov, .mkv, ...)
+├── error_frame/        # ảnh mẫu của màn hình lỗi (.png, .jpg, ...)
+└── video_da_loc/       # kết quả (tự tạo khi chạy)
+```
+
+## Chuẩn bị ảnh mẫu
+
+Mở video, tìm một thời điểm đang hiện màn hình lỗi, rồi chụp lại khung hình đó. Ví dụ, màn hình lỗi đang hiện ở giây thứ 2150:
+
+```bash
+ffmpeg -ss 2150 -i video_goc/ten_video.mp4 -frames:v 1 error_frame/loi_1.png
+```
+
+Nếu có nhiều kiểu màn hình lỗi khác nhau, mỗi kiểu một ảnh.
+
+## Sử dụng
+
+Mở Terminal trong thư mục chứa công cụ.
+
+Xử lý tất cả video trong `video_goc/`:
+
+```bash
+python3 loc_doan_loi.py
+```
+
+Chỉ xử lý một video:
+
+```bash
+python3 loc_doan_loi.py video_goc/ten_video.mp4
+```
+
+Chỉ dò và ghi báo cáo, chưa cắt (nên chạy thử bước này trước):
+
+```bash
+python3 loc_doan_loi.py --chi-do
+```
+
+Kết quả cho mỗi video nằm trong `video_da_loc/`:
+
+- `ten_video_da_loc.mp4`: video đã cắt bỏ đoạn lỗi
+- `ten_video_bao_cao.txt`: danh sách các đoạn đã cắt (giờ bắt đầu, kết thúc, độ dài)
+
+Ví dụ báo cáo:
+
+```
+Do dai goc: 01:51:54.607
+So doan loi: 1  |  Tong cat: 00:03:16.200
+Do dai con lai: 01:48:38.407
+
+  1. 00:34:29.600 -> 00:37:45.800  (196.2s)
+```
+
+## Tùy chọn
+
+| Tùy chọn | Mặc định | Ý nghĩa |
+|---|---|---|
+| `--anh-mau DIR` | `error_frame` | thư mục chứa ảnh mẫu |
+| `--dau-ra DIR` | `video_da_loc` | thư mục ghi kết quả |
+| `--fps N` | `5` | số khung hình/giây khi quét; tăng lên để cắt chính xác hơn, giảm xuống để quét nhanh hơn |
+| `--nguong N` | `20` | độ sai khác tối đa (0–255) để coi một khung là lỗi; tăng nếu bỏ sót, giảm nếu cắt nhầm |
+| `--toi-thieu N` | `1` | bỏ qua đoạn lỗi ngắn hơn N giây |
+| `--gop N` | `1` | gộp hai đoạn lỗi cách nhau không quá N giây |
+| `--dem N` | `0.2` | cắt rộng thêm N giây ở mỗi đầu đoạn lỗi |
+| `--may-ma` | `chat-luong` | `chat-luong` dùng libx264; `nhanh` dùng bộ mã hóa phần cứng VideoToolbox của Mac |
+| `--chi-do` | | chỉ dò và báo cáo, không xuất video |
+
+Ví dụ, cắt cả những đoạn lỗi rất ngắn:
+
+```bash
+python3 loc_doan_loi.py --toi-thieu 0.3
+```
+
+## Thời gian xử lý
+
+Trên một máy Mac Apple Silicon, với video dọc 720x1280 dài gần 2 tiếng:
+
+- Bước quét: khoảng 1–2 phút.
+- Bước xuất video: khoảng 11 phút. Dùng `--may-ma nhanh` để nhanh hơn.
+
+## Lưu ý
+
+- Công cụ không bao giờ ghi đè video gốc.
+- Video được mã hóa lại để vết cắt chính xác đến từng khung hình, nên file mới có thể to hoặc nhỏ hơn bản gốc.
+- Nên chạy `--chi-do` và xem báo cáo trước khi xuất video, nhất là khi dùng ảnh mẫu mới.

@@ -1,0 +1,7 @@
+.DS_Store
+__pycache__/
+video_goc/*
+error_frame/*
+video_da_loc/
+!video_goc/.gitkeep
+!error_frame/.gitkeep
