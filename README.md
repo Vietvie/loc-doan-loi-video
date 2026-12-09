@@ -103,3 +103,26 @@ Trên một máy Mac Apple Silicon, với video dọc 720x1280 dài gần 2 ti�
 - Công cụ không bao giờ ghi đè video gốc.
 - Video được mã hóa lại để vết cắt chính xác đến từng khung hình, nên file mới có thể to hoặc nhỏ hơn bản gốc.
 - Nên chạy `--chi-do` và xem báo cáo trước khi xuất video, nhất là khi dùng ảnh mẫu mới.
+
+# Cắt đoạn im lặng
+
+`cat_doan_im_lang.py` cắt bỏ những đoạn không ai nói (âm thanh nhỏ hơn một ngưỡng trong một khoảng đủ dài). Công cụ chừa lại một chút im lặng ở hai đầu mỗi vết cắt để lời nói không bị cụt, và giữ hình với tiếng khớp nhau dù cắt hàng trăm đoạn.
+
+```bash
+python3 cat_doan_im_lang.py --chi-do                    # chỉ đo, xem báo cáo trước
+python3 cat_doan_im_lang.py video_goc/ten_video.mp4     # cắt một video
+python3 cat_doan_im_lang.py --nguong -45 --toi-thieu 2  # cắt ít hơn
+```
+
+Kết quả nằm trong `video_da_loc/`: `ten_video_bo_im_lang.mp4` và `ten_video_im_lang_bao_cao.txt`.
+
+| Tùy chọn | Mặc định | Ý nghĩa |
+|---|---|---|
+| `--nguong N` | `-40` | âm thanh nhỏ hơn N dB coi là im lặng; số càng gần 0 thì cắt càng nhiều |
+| `--toi-thieu N` | `1` | chỉ cắt đoạn im lặng dài từ N giây |
+| `--chua-lai N` | `0.25` | giữ lại N giây im lặng ở mỗi đầu vết cắt |
+| `--dau-ra DIR` | `video_da_loc` | thư mục ghi kết quả |
+| `--may-ma` | `chat-luong` | như công cụ trên |
+| `--chi-do` | | chỉ đo và báo cáo, không xuất video |
+
+Có thể chạy công cụ này trên video đã lọc màn hình lỗi, ví dụ `python3 cat_doan_im_lang.py video_da_loc/ten_video_da_loc.mp4`.
