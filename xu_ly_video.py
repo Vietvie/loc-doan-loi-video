@@ -181,7 +181,7 @@ def main():
         vf = "," + ch.VF_CHUAN if chuan else ""
         af = "," + ch.AF_CHUAN if chuan else ""
         fc = (f"[0:v]fps={fps},select='{ev}',setpts=N/FRAME_RATE/TB{vf}[v];"
-              f"[0:a]asetnsamples=n={n_samples}:p=1,aselect='{ea}',"
+              f"[0:a]{im.CANH_TIENG},asetnsamples=n={n_samples}:p=1,aselect='{ea}',"
               f"asetpts=N/SR/TB{af}[a]")
         fc_file = out_path + ".filter.txt"
         with open(fc_file, "w") as f:

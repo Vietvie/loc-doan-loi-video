@@ -21,7 +21,7 @@ import sys
 # Bo loc hinh va am thanh gan vao CUOI chuoi loc (sau cac buoc cat).
 VF_CHUAN = ("scale=720:1280:force_original_aspect_ratio=decrease,"
             "pad=720:1280:(ow-iw)/2:(oh-ih)/2:black,fps=30,format=yuv420p")
-AF_CHUAN = "aresample=48000"
+AF_CHUAN = "aresample=48000:async=1:first_pts=0"
 ENC_CHUAN = ["-c:v", "libx264", "-profile:v", "main", "-level", "4.0",
              "-preset", "medium", "-g", "48", "-keyint_min", "48",
              "-sc_threshold", "0", "-bf", "0",

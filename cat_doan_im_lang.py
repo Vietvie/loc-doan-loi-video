@@ -30,6 +30,9 @@ from fractions import Fraction
 
 VIDEO_EXT = (".mp4", ".mov", ".mkv", ".avi", ".m4v", ".flv", ".ts")
 SR_DO = 8000  # tan so mau khi do do to
+# Livestream hay bi hut mau am thanh (nhat la luc dung stream). Chen im lang vao
+# cho hut de so mau khop moc thoi gian, neu khong tieng se lech hinh sau cho hut.
+CANH_TIENG = "aresample=async=1:first_pts=0"
 
 
 def run(cmd, **kw):
@@ -61,7 +64,7 @@ def grid_of(video):
 
 def levels(video, step):
     """Do do to (dBFS) cua tung o dai `step` giay."""
-    p = subprocess.Popen(["ffmpeg", "-v", "fatal", "-i", video, "-vn",
+    p = subprocess.Popen(["ffmpeg", "-v", "fatal", "-i", video, "-vn", "-af", CANH_TIENG,
                           "-ac", "1", "-ar", str(SR_DO), "-f", "s16le", "-"],
                          stdout=subprocess.PIPE)
     size = int(round(SR_DO * step)) * 2
@@ -113,7 +116,7 @@ def any_of(terms):
 
 def encode(video, keep_expr_v, keep_expr_a, fps, n_samples, out_path, encoder):
     fc = (f"[0:v]fps={fps},select='{keep_expr_v}',setpts=N/FRAME_RATE/TB[v];"
-          f"[0:a]asetnsamples=n={n_samples}:p=1,aselect='{keep_expr_a}',"
+          f"[0:a]{CANH_TIENG},asetnsamples=n={n_samples}:p=1,aselect='{keep_expr_a}',"
           f"asetpts=N/SR/TB[a]")
     fc_file = out_path + ".filter.txt"
     with open(fc_file, "w") as f:
