@@ -2,6 +2,20 @@
 
 Công cụ tự động tìm và cắt bỏ các đoạn màn hình lỗi đứng hình (ví dụ màn hình "tạm dừng" có ly cà phê khi livestream bị ngắt) ra khỏi video dài. Video gốc không bị thay đổi; video đã lọc được ghi ra thư mục riêng.
 
+## Làm tất cả trong một lệnh
+
+```bash
+python3 xu_ly_video.py                      # mọi video trong video_goc/
+python3 xu_ly_video.py video_goc/aura2.mp4  # một video
+python3 xu_ly_video.py --chi-do             # chỉ đo và ghi báo cáo, chưa xuất video
+```
+
+Lệnh này lần lượt cắt màn hình lỗi (ly cà phê), cắt đoạn im lặng, rồi chuẩn hóa theo chuẩn StreamGo Live, tất cả trong **một lần mã hóa**. Kết quả là `video_da_loc/<tên gốc>_chuan.mp4` kèm `<tên gốc>_chuan_bao_cao.txt`. Sau khi xuất, công cụ tự kiểm tra file theo chuẩn và báo "Dat chuan" hoặc liệt kê chỗ chưa đạt.
+
+Tùy chọn thêm: `--khong-cat-cafe`, `--khong-cat-im-lang`, `--nguong-cafe N`, và các tùy chọn `--nguong`, `--toi-thieu`, `--chua-lai` giống công cụ cắt im lặng bên dưới.
+
+Các phần sau mô tả từng công cụ riêng lẻ.
+
 ## Cách hoạt động
 
 1. Bạn đặt một hoặc vài **ảnh mẫu** của màn hình lỗi vào thư mục `error_frame/`.
@@ -126,3 +140,18 @@ Kết quả nằm trong `video_da_loc/`: `ten_video_bo_im_lang.mp4` và `ten_vid
 | `--chi-do` | | chỉ đo và báo cáo, không xuất video |
 
 Có thể chạy công cụ này trên video đã lọc màn hình lỗi, ví dụ `python3 cat_doan_im_lang.py video_da_loc/ten_video_da_loc.mp4`.
+
+# Chuẩn hóa video (chuẩn StreamGo Live)
+
+`chuan_hoa.py` chỉ đổi định dạng, không cắt hay sửa nội dung:
+
+- Hình: 720×1280, 30 fps, H.264 Main 4.0, yuv420p, 1500 kbps (bộ đệm 3000 kb), keyframe mỗi 48 khung, không B-frame. Hình giữ tỉ lệ, nằm giữa, phần trống lấp viền đen.
+- Tiếng: AAC 128 kbps, 48 kHz, stereo.
+- File: MP4, bật faststart, tên `<tên gốc>_chuan.mp4`.
+
+```bash
+python3 chuan_hoa.py video_da_loc/ten_video.mp4             # chuẩn hóa một file có sẵn
+python3 chuan_hoa.py --kiem-tra video_da_loc/ten_video_chuan.mp4  # chỉ kiểm tra
+```
+
+Nếu ffmpeg báo lỗi hoặc bạn bấm dừng giữa chừng, file dở dang sẽ tự được xóa. Mọi bước cắt phải làm trước khi chuẩn hóa; `xu_ly_video.py` đã làm đúng thứ tự này.
