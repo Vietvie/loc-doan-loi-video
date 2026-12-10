@@ -2,6 +2,44 @@
 
 Công cụ tự động tìm và cắt bỏ các đoạn màn hình lỗi đứng hình (ví dụ màn hình "tạm dừng" có ly cà phê khi livestream bị ngắt) ra khỏi video dài. Video gốc không bị thay đổi; video đã lọc được ghi ra thư mục riêng.
 
+## Làm tất cả trong một lệnh
+
+```bash
+python3 xu_ly_video.py                       # hiện menu để chọn việc cần làm
+python3 xu_ly_video.py --buoc tat-ca         # làm tất cả các bước
+python3 xu_ly_video.py --buoc cafe           # chỉ cắt cốc cà phê
+python3 xu_ly_video.py --buoc im-lang        # chỉ cắt đoạn im lặng
+python3 xu_ly_video.py --buoc cafe,im-lang   # cắt cả hai, không chuẩn hóa
+python3 xu_ly_video.py --buoc chuan-hoa      # chỉ chuẩn hóa
+python3 xu_ly_video.py --buoc tat-ca video_goc/aura2.mp4   # chỉ một video
+python3 xu_ly_video.py --buoc tat-ca --chi-do              # chỉ đo và ghi báo cáo
+```
+
+Chạy không có `--buoc` thì công cụ hiện menu:
+
+```
+Chon cong viec:
+  1. Lam tat ca: cat cafe + cat im lang + chuan hoa
+  2. Chi cat coc cafe
+  3. Chi cat doan im lang
+  4. Cat cafe + cat im lang (khong chuan hoa)
+  5. Chi chuan hoa
+Nhap so (Enter = 1):
+```
+
+Các bước được chọn chạy theo đúng thứ tự: cắt cà phê, cắt im lặng, rồi chuẩn hóa theo chuẩn StreamGo Live. Tất cả chỉ qua **một lần mã hóa**. Kết quả nằm trong `video_da_loc/`, kèm file báo cáo cùng tên:
+
+| Bước đã chọn | File ra |
+|---|---|
+| có chuẩn hóa | `<tên gốc>_chuan.mp4` (tự kiểm tra và báo "Dat chuan") |
+| chỉ cắt cà phê | `<tên gốc>_bo_cafe.mp4` |
+| chỉ cắt im lặng | `<tên gốc>_bo_im_lang.mp4` |
+| cắt cả hai, không chuẩn hóa | `<tên gốc>_bo_cafe_im_lang.mp4` |
+
+Tùy chọn thêm: `--nguong-cafe N`, và `--nguong`, `--toi-thieu`, `--chua-lai` giống công cụ cắt im lặng bên dưới.
+
+Các phần sau mô tả từng công cụ riêng lẻ.
+
 ## Cách hoạt động
 
 1. Bạn đặt một hoặc vài **ảnh mẫu** của màn hình lỗi vào thư mục `error_frame/`.
@@ -103,3 +141,41 @@ Trên một máy Mac Apple Silicon, với video dọc 720x1280 dài gần 2 ti�
 - Công cụ không bao giờ ghi đè video gốc.
 - Video được mã hóa lại để vết cắt chính xác đến từng khung hình, nên file mới có thể to hoặc nhỏ hơn bản gốc.
 - Nên chạy `--chi-do` và xem báo cáo trước khi xuất video, nhất là khi dùng ảnh mẫu mới.
+
+# Cắt đoạn im lặng
+
+`cat_doan_im_lang.py` cắt bỏ những đoạn không ai nói (âm thanh nhỏ hơn một ngưỡng trong một khoảng đủ dài). Công cụ chừa lại một chút im lặng ở hai đầu mỗi vết cắt để lời nói không bị cụt, và giữ hình với tiếng khớp nhau dù cắt hàng trăm đoạn.
+
+```bash
+python3 cat_doan_im_lang.py --chi-do                    # chỉ đo, xem báo cáo trước
+python3 cat_doan_im_lang.py video_goc/ten_video.mp4     # cắt một video
+python3 cat_doan_im_lang.py --nguong -45 --toi-thieu 2  # cắt ít hơn
+```
+
+Kết quả nằm trong `video_da_loc/`: `ten_video_bo_im_lang.mp4` và `ten_video_im_lang_bao_cao.txt`.
+
+| Tùy chọn | Mặc định | Ý nghĩa |
+|---|---|---|
+| `--nguong N` | `-40` | âm thanh nhỏ hơn N dB coi là im lặng; số càng gần 0 thì cắt càng nhiều |
+| `--toi-thieu N` | `1` | chỉ cắt đoạn im lặng dài từ N giây |
+| `--chua-lai N` | `0.25` | giữ lại N giây im lặng ở mỗi đầu vết cắt |
+| `--dau-ra DIR` | `video_da_loc` | thư mục ghi kết quả |
+| `--may-ma` | `chat-luong` | như công cụ trên |
+| `--chi-do` | | chỉ đo và báo cáo, không xuất video |
+
+Có thể chạy công cụ này trên video đã lọc màn hình lỗi, ví dụ `python3 cat_doan_im_lang.py video_da_loc/ten_video_da_loc.mp4`.
+
+# Chuẩn hóa video (chuẩn StreamGo Live)
+
+`chuan_hoa.py` chỉ đổi định dạng, không cắt hay sửa nội dung:
+
+- Hình: 720×1280, 30 fps, H.264 Main 4.0, yuv420p, 1500 kbps (bộ đệm 3000 kb), keyframe mỗi 48 khung, không B-frame. Hình giữ tỉ lệ, nằm giữa, phần trống lấp viền đen.
+- Tiếng: AAC 128 kbps, 48 kHz, stereo.
+- File: MP4, bật faststart, tên `<tên gốc>_chuan.mp4`.
+
+```bash
+python3 chuan_hoa.py video_da_loc/ten_video.mp4             # chuẩn hóa một file có sẵn
+python3 chuan_hoa.py --kiem-tra video_da_loc/ten_video_chuan.mp4  # chỉ kiểm tra
+```
+
+Nếu ffmpeg báo lỗi hoặc bạn bấm dừng giữa chừng, file dở dang sẽ tự được xóa. Mọi bước cắt phải làm trước khi chuẩn hóa; `xu_ly_video.py` đã làm đúng thứ tự này.
