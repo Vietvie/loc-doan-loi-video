@@ -2,6 +2,17 @@
 
 Công cụ tự động tìm và cắt bỏ các đoạn màn hình lỗi đứng hình (ví dụ màn hình "tạm dừng" có ly cà phê khi livestream bị ngắt) ra khỏi video dài. Video gốc không bị thay đổi; video đã lọc được ghi ra thư mục riêng.
 
+## Cách dễ nhất: bấm đúp `Xu ly video.command`
+
+Trong Finder, bấm đúp file `Xu ly video.command`. Cửa sổ Terminal mở ra và hỏi lần lượt:
+
+1. **Chọn video** trong `video_goc/`: Enter (hoặc `0`) để xử lý tất cả, `1` cho một video, `1 3 5` hoặc `1,3,5` cho nhiều video, `2-4` cho một dãy. Video nào đã có bản xử lý trong `video_da_loc/` thì hiện thêm chữ "(da co ban xu ly)".
+2. **Chọn công việc** trong cùng menu như bên dưới (Enter = làm tất cả).
+
+Trong lúc chạy, máy được giữ không ngủ. Chạy xong, thư mục `video_da_loc/` tự mở ra.
+
+Lần đầu bấm đúp, nếu macOS chặn file thì bấm chuột phải vào file, chọn **Open**, rồi bấm **Open** lần nữa.
+
 ## Làm tất cả trong một lệnh
 
 ```bash
