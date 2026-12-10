@@ -5,14 +5,38 @@ Công cụ tự động tìm và cắt bỏ các đoạn màn hình lỗi đứn
 ## Làm tất cả trong một lệnh
 
 ```bash
-python3 xu_ly_video.py                      # mọi video trong video_goc/
-python3 xu_ly_video.py video_goc/aura2.mp4  # một video
-python3 xu_ly_video.py --chi-do             # chỉ đo và ghi báo cáo, chưa xuất video
+python3 xu_ly_video.py                       # hiện menu để chọn việc cần làm
+python3 xu_ly_video.py --buoc tat-ca         # làm tất cả các bước
+python3 xu_ly_video.py --buoc cafe           # chỉ cắt cốc cà phê
+python3 xu_ly_video.py --buoc im-lang        # chỉ cắt đoạn im lặng
+python3 xu_ly_video.py --buoc cafe,im-lang   # cắt cả hai, không chuẩn hóa
+python3 xu_ly_video.py --buoc chuan-hoa      # chỉ chuẩn hóa
+python3 xu_ly_video.py --buoc tat-ca video_goc/aura2.mp4   # chỉ một video
+python3 xu_ly_video.py --buoc tat-ca --chi-do              # chỉ đo và ghi báo cáo
 ```
 
-Lệnh này lần lượt cắt màn hình lỗi (ly cà phê), cắt đoạn im lặng, rồi chuẩn hóa theo chuẩn StreamGo Live, tất cả trong **một lần mã hóa**. Kết quả là `video_da_loc/<tên gốc>_chuan.mp4` kèm `<tên gốc>_chuan_bao_cao.txt`. Sau khi xuất, công cụ tự kiểm tra file theo chuẩn và báo "Dat chuan" hoặc liệt kê chỗ chưa đạt.
+Chạy không có `--buoc` thì công cụ hiện menu:
 
-Tùy chọn thêm: `--khong-cat-cafe`, `--khong-cat-im-lang`, `--nguong-cafe N`, và các tùy chọn `--nguong`, `--toi-thieu`, `--chua-lai` giống công cụ cắt im lặng bên dưới.
+```
+Chon cong viec:
+  1. Lam tat ca: cat cafe + cat im lang + chuan hoa
+  2. Chi cat coc cafe
+  3. Chi cat doan im lang
+  4. Cat cafe + cat im lang (khong chuan hoa)
+  5. Chi chuan hoa
+Nhap so (Enter = 1):
+```
+
+Các bước được chọn chạy theo đúng thứ tự: cắt cà phê, cắt im lặng, rồi chuẩn hóa theo chuẩn StreamGo Live. Tất cả chỉ qua **một lần mã hóa**. Kết quả nằm trong `video_da_loc/`, kèm file báo cáo cùng tên:
+
+| Bước đã chọn | File ra |
+|---|---|
+| có chuẩn hóa | `<tên gốc>_chuan.mp4` (tự kiểm tra và báo "Dat chuan") |
+| chỉ cắt cà phê | `<tên gốc>_bo_cafe.mp4` |
+| chỉ cắt im lặng | `<tên gốc>_bo_im_lang.mp4` |
+| cắt cả hai, không chuẩn hóa | `<tên gốc>_bo_cafe_im_lang.mp4` |
+
+Tùy chọn thêm: `--nguong-cafe N`, và `--nguong`, `--toi-thieu`, `--chua-lai` giống công cụ cắt im lặng bên dưới.
 
 Các phần sau mô tả từng công cụ riêng lẻ.
 

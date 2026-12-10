@@ -47,11 +47,11 @@ def ten_chuan(path, dau_ra):
     return os.path.join(dau_ra, name + "_chuan.mp4")
 
 
-def ma_hoa(cmd_dau, out_path):
+def ma_hoa(cmd_dau, out_path, enc=None):
     """Chay ffmpeg; neu loi hoac bi huy thi xoa file do dang (muc 4.7)."""
     try:
         subprocess.run(["ffmpeg", "-v", "error", "-stats", "-y", *cmd_dau,
-                        *ENC_CHUAN, out_path], check=True)
+                        *(ENC_CHUAN if enc is None else enc), out_path], check=True)
     except BaseException:
         if os.path.exists(out_path):
             os.remove(out_path)
