@@ -88,10 +88,10 @@ def main():
                     help="nhu --nguong cua loc_doan_loi.py (20)")
     ap.add_argument("--nguong", type=float, default=-40.0,
                     help="am thanh nho hon N dB coi la im lang (-40)")
-    ap.add_argument("--toi-thieu", type=float, default=1.0,
-                    help="chi cat doan im lang dai tu N giay (1)")
-    ap.add_argument("--chua-lai", type=float, default=0.25,
-                    help="giu lai N giay im lang o moi dau doan cat (0.25)")
+    ap.add_argument("--toi-thieu", type=float, default=3.0,
+                    help="chi cat doan im lang dai tu N giay (3)")
+    ap.add_argument("--chua-lai", type=float, default=0.4,
+                    help="giu lai N giay im lang o moi dau doan cat (0.4)")
     ap.add_argument("--chi-do", action="store_true", help="chi do va bao cao, khong xuat")
     a = ap.parse_args()
     buoc = doc_buoc(a.buoc)
@@ -182,7 +182,7 @@ def main():
         af = "," + ch.AF_CHUAN if chuan else ""
         fc = (f"[0:v]fps={fps},select='{ev}',setpts=N/FRAME_RATE/TB{vf}[v];"
               f"[0:a]{im.CANH_TIENG},asetnsamples=n={n_samples}:p=1,aselect='{ea}',"
-              f"asetpts=N/SR/TB{af}[a]")
+              f"asetpts=N/SR/TB{im.lam_mem(keep, step, sr)}{af}[a]")
         fc_file = out_path + ".filter.txt"
         with open(fc_file, "w") as f:
             f.write(fc)

@@ -5,7 +5,7 @@ Cach dung:
     python3 cat_doan_im_lang.py                      # moi video trong video_goc/
     python3 cat_doan_im_lang.py video_goc/aura2.mp4  # chi 1 video
     python3 cat_doan_im_lang.py --chi-do             # chi do, khong cat (xem bao cao)
-    python3 cat_doan_im_lang.py --nguong -45 --toi-thieu 2
+    python3 cat_doan_im_lang.py --nguong -45 --toi-thieu 5
 
 Nguyen ly:
   * Am thanh duoc giai ma thanh mono 8 kHz, chia thanh tung khung ngan
@@ -13,6 +13,8 @@ Nguyen ly:
   * Khung nao nho hon --nguong la "im lang". Cac khung im lang lien tiep
     dai tu --toi-thieu giay tro len thi bi cat, nhung chua lai --chua-lai giay
     o moi dau de loi noi khong bi cut cut.
+  * O moi cho noi, tieng nho dan roi to dan trong 0.03 s de khong nghe tieng
+    'tach'; hinh khong doi.
   * Video moi duoc ghi vao thu muc dau ra (khong bao gio ghi de video goc),
     kem file bao cao .txt liet ke cac doan da cat.
   * Moi diem cat duoc lam tron theo luoi khung hinh, va am thanh duoc chia
@@ -33,6 +35,7 @@ SR_DO = 8000  # tan so mau khi do do to
 # Livestream hay bi hut mau am thanh (nhat la luc dung stream). Chen im lang vao
 # cho hut de so mau khop moc thoi gian, neu khong tieng se lech hinh sau cho hut.
 CANH_TIENG = "aresample=async=1:first_pts=0"
+FADE = 0.03  # giay lam mem tieng o moi phia cho noi
 
 
 def run(cmd, **kw):
@@ -114,10 +117,35 @@ def any_of(terms):
     return f"({any_of(terms[:m])}+{any_of(terms[m:])})"
 
 
-def encode(video, keep_expr_v, keep_expr_a, fps, n_samples, out_path, encoder):
+def lam_mem(keep, step, sr, fade=FADE):
+    """Bo loc lam mem tieng o moi cho noi (sau asetpts): tieng nho dan ve 0
+    truoc cho noi va to dan len sau do, moi phia `fade` giay, de khong nghe
+    tieng 'tach'. `keep` la cac doan giu lai (theo o luoi), theo thu tu."""
+    joins, pos = [], 0
+    for s, e in keep[:-1]:
+        pos += e - s
+        joins.append(float(pos * step))
+    if not joins:
+        return ""
+
+    def tree(lo, hi):
+        # Tim cho noi gan nhat bang chia doi: if() cua ffmpeg chi tinh nhanh
+        # duoc chon, nen moi khung chi ton ~log2(so cho noi) phep tinh.
+        if hi - lo == 1:
+            return f"min(1,abs(t-{joins[lo]:.6f})/{fade})"
+        m = (lo + hi) // 2
+        mid = (joins[m - 1] + joins[m]) / 2
+        return f"if(lt(t,{mid:.6f}),{tree(lo, m)},{tree(m, hi)})"
+
+    # Chia tieng thanh khung ~1 ms de do to thay doi tron trong vong `fade`.
+    return (f",asetnsamples=n={max(1, sr // 1000)}:p=0,"
+            f"volume=eval=frame:volume='{tree(0, len(joins))}'")
+
+
+def encode(video, keep_expr_v, keep_expr_a, fps, n_samples, out_path, encoder, mem=""):
     fc = (f"[0:v]fps={fps},select='{keep_expr_v}',setpts=N/FRAME_RATE/TB[v];"
           f"[0:a]{CANH_TIENG},asetnsamples=n={n_samples}:p=1,aselect='{keep_expr_a}',"
-          f"asetpts=N/SR/TB[a]")
+          f"asetpts=N/SR/TB{mem}[a]")
     fc_file = out_path + ".filter.txt"
     with open(fc_file, "w") as f:
         f.write(fc)
@@ -139,10 +167,10 @@ def main():
     ap.add_argument("--dau-ra", default=os.path.join(here, "video_da_loc"))
     ap.add_argument("--nguong", type=float, default=-40.0,
                     help="am thanh nho hon N dB coi la im lang (-40)")
-    ap.add_argument("--toi-thieu", type=float, default=1.0,
-                    help="chi cat doan im lang dai tu N giay (1)")
-    ap.add_argument("--chua-lai", type=float, default=0.25,
-                    help="giu lai N giay im lang o moi dau doan cat (0.25)")
+    ap.add_argument("--toi-thieu", type=float, default=3.0,
+                    help="chi cat doan im lang dai tu N giay (3)")
+    ap.add_argument("--chua-lai", type=float, default=0.4,
+                    help="giu lai N giay im lang o moi dau doan cat (0.4)")
     ap.add_argument("--may-ma", choices=["chat-luong", "nhanh"], default="chat-luong",
                     help="chat-luong=libx264, nhanh=VideoToolbox cua Mac")
     ap.add_argument("--chi-do", action="store_true", help="chi do va bao cao, khong cat")
@@ -197,7 +225,7 @@ def main():
         ev = any_of([f"between(n,{s * v_per},{e * v_per - 1})" for s, e in keep])
         ea = any_of([f"between(n,{s},{e - 1})" for s, e in keep])
         print(f"   Dang ghi {out_path} ...", flush=True)
-        encode(v, ev, ea, fps, n_samples, out_path, a.may_ma)
+        encode(v, ev, ea, fps, n_samples, out_path, a.may_ma, lam_mem(keep, step, sr))
         print(f"   Xong: {out_path} ({fmt(duration(out_path))})", flush=True)
 
 
